@@ -62,30 +62,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AddEventScreen(vm: MainViewModel) {
-    var name by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
     var bulk by remember { mutableStateOf("") }
     val context = LocalContext.current
     val events by vm.events.collectAsState()
 
     AddEventContent(
-        name = name,
-        onNameChange = { name = it },
-        date = date,
-        onDateChange = { date = it },
         bulk = bulk,
         onBulkChange = { bulk = it },
         events = events,
-        onAddSingle = {
-            vm.addEvent(name, date) { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                if (msg.startsWith("Сохранено")) {
-                    name = ""
-                    date = ""
-                }
-            }
-        },
-        onAddBatch = {
+        onAdd = {
             vm.addBatch(bulk) { msg ->
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 if (msg.startsWith("Добавлено")) bulk = ""
@@ -101,15 +86,10 @@ fun AddEventScreen(vm: MainViewModel) {
 
 @Composable
 private fun AddEventContent(
-    name: String,
-    onNameChange: (String) -> Unit,
-    date: String,
-    onDateChange: (String) -> Unit,
     bulk: String,
     onBulkChange: (String) -> Unit,
     events: List<Event>,
-    onAddSingle: () -> Unit,
-    onAddBatch: () -> Unit,
+    onAdd: () -> Unit,
     onDelete: (Long) -> Unit,
     onClear: () -> Unit
 ) {
@@ -119,31 +99,7 @@ private fun AddEventContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Одно событие", style = MaterialTheme.typography.titleMedium)
-
-        OutlinedTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = { Text("Название") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        OutlinedTextField(
-            value = date,
-            onValueChange = onDateChange,
-            label = { Text("Дата (ДД.ММ или ГГГГ-ММ-ДД)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Button(onClick = onAddSingle, modifier = Modifier.fillMaxWidth()) {
-            Text("Добавить одно")
-        }
-
-        HorizontalDivider()
-
-        Text("Сразу на несколько лет", style = MaterialTheme.typography.titleMedium)
+        Text("Добавить события", style = MaterialTheme.typography.titleMedium)
 
         OutlinedTextField(
             value = bulk,
@@ -162,8 +118,8 @@ private fun AddEventContent(
             style = MaterialTheme.typography.bodySmall
         )
 
-        Button(onClick = onAddBatch, modifier = Modifier.fillMaxWidth()) {
-            Text("Добавить пакетом")
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+            Text("Добавить")
         }
 
         HorizontalDivider()
@@ -209,18 +165,13 @@ private fun AddEventContent(
 private fun AddEventContentPreview() {
     MaterialTheme {
         AddEventContent(
-            name = "",
-            onNameChange = {},
-            date = "",
-            onDateChange = {},
             bulk = "День рождения 12.03\nНовый год 01.01",
             onBulkChange = {},
             events = listOf(
                 Event(1, "Новый год", LocalDate.of(2027, 1, 1).toEpochDay()),
                 Event(2, "День рождения", LocalDate.of(2027, 3, 12).toEpochDay())
             ),
-            onAddSingle = {},
-            onAddBatch = {},
+            onAdd = {},
             onDelete = {},
             onClear = {}
         )

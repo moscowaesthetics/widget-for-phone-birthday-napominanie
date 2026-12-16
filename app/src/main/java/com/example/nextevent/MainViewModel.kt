@@ -22,42 +22,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         initialValue = emptyList()
     )
 
-    fun addEvent(name: String, dateText: String, onResult: (String) -> Unit) {
-        val raw = dateText.trim()
-        if (name.isBlank()) {
-            onResult("Введите название")
-            return
-        }
-
-        val exact = runCatching { LocalDate.parse(raw) }.getOrNull()
-        val dm = DAY_MONTH.matchEntire(raw)
-
-        when {
-            exact != null -> viewModelScope.launch {
-                repo.add(name.trim(), exact)
-                refresh()
-                onResult("Сохранено")
-            }
-
-            dm != null -> {
-                val day = dm.groupValues[1].toInt()
-                val month = dm.groupValues[2].toInt()
-                val generated = recurring(name.trim(), day, month)
-                if (generated.isEmpty()) {
-                    onResult("Некорректная дата")
-                } else {
-                    viewModelScope.launch {
-                        repo.addAll(generated)
-                        refresh()
-                        onResult("Сохранено на 6 лет")
-                    }
-                }
-            }
-
-            else -> onResult("Дата в формате ДД.ММ или ГГГГ-ММ-ДД")
-        }
-    }
-
     fun addBatch(text: String, onResult: (String) -> Unit) {
         val (events, skipped) = parseBatch(text)
         if (events.isEmpty()) {

@@ -60,10 +60,6 @@ abstract class AppDb : RoomDatabase() {
 class EventRepository(private val dao: EventDao) {
     val allEvents: Flow<List<Event>> = dao.allFlow()
 
-    suspend fun add(name: String, date: LocalDate) {
-        dao.insert(Event(name = name, dateEpochDay = date.toEpochDay()))
-    }
-
     suspend fun addAll(events: List<Event>) {
         if (events.isNotEmpty()) dao.insertAll(events)
     }
