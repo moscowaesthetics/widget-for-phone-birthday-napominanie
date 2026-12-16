@@ -58,7 +58,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun refresh() {
+    private suspend fun refresh() {
         updateWidgetNow(getApplication())
         scheduleDaily(getApplication())
     }
