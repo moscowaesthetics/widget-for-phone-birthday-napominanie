@@ -26,23 +26,31 @@ private val NOTIFY_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd
 private const val WORK_NAME = "daily_event_check"
 private const val CHANNEL_ID = "events"
 
-private data class WidgetData(val date: String, val name: String)
+private data class WidgetRow(val date: String, val name: String)
+private data class WidgetData(val first: WidgetRow, val second: WidgetRow)
 
 private suspend fun nearestWidgetData(context: Context): WidgetData {
-    val event = EventRepository(AppDb.get(context).eventDao()).nearest(LocalDate.now())
-    return if (event == null) {
-        WidgetData("--", "Нет событий")
-    } else {
-        WidgetData(
+    val events = EventRepository(AppDb.get(context).eventDao()).nearestTwo(LocalDate.now())
+    if (events.isEmpty()) {
+        return WidgetData(WidgetRow("--", "Нет событий"), WidgetRow("", ""))
+    }
+
+    val rows = events.map { event ->
+        WidgetRow(
             date = LocalDate.ofEpochDay(event.dateEpochDay).format(WIDGET_DATE_FMT),
             name = event.name
         )
-    }
+    }.toMutableList()
+
+    while (rows.size < 2) rows += WidgetRow("", "")
+    return WidgetData(rows[0], rows[1])
 }
 
 private fun applyWidgetData(views: RemoteViews, data: WidgetData) {
-    views.setTextViewText(R.id.widgetDate, data.date)
-    views.setTextViewText(R.id.widgetName, data.name)
+    views.setTextViewText(R.id.widgetDate1, data.first.date)
+    views.setTextViewText(R.id.widgetName1, data.first.name)
+    views.setTextViewText(R.id.widgetDate2, data.second.date)
+    views.setTextViewText(R.id.widgetName2, data.second.name)
 }
 
 suspend fun updateWidgetNow(context: Context) {
