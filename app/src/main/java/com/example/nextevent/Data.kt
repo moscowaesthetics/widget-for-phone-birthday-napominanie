@@ -10,6 +10,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "events")
 data class Event(
@@ -23,11 +24,20 @@ interface EventDao {
     @Insert
     suspend fun insert(event: Event)
 
+    @Insert
+    suspend fun insertAll(events: List<Event>)
+
     @Query("SELECT * FROM events WHERE dateEpochDay >= :today ORDER BY dateEpochDay ASC LIMIT 1")
     suspend fun nearestFrom(today: Long): Event?
 
     @Query("SELECT * FROM events ORDER BY dateEpochDay ASC")
-    suspend fun all(): List<Event>
+    fun allFlow(): Flow<List<Event>>
+
+    @Query("DELETE FROM events WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM events")
+    suspend fun clear()
 }
 
 @Database(entities = [Event::class], version = 1, exportSchema = false)
@@ -48,11 +58,21 @@ abstract class AppDb : RoomDatabase() {
 }
 
 class EventRepository(private val dao: EventDao) {
+    val allEvents: Flow<List<Event>> = dao.allFlow()
+
     suspend fun add(name: String, date: LocalDate) {
         dao.insert(Event(name = name, dateEpochDay = date.toEpochDay()))
+    }
+
+    suspend fun addAll(events: List<Event>) {
+        if (events.isNotEmpty()) dao.insertAll(events)
     }
 
     suspend fun nearest(today: LocalDate = LocalDate.now()): Event? {
         return dao.nearestFrom(today.toEpochDay())
     }
+
+    suspend fun delete(id: Long) = dao.delete(id)
+
+    suspend fun clear() = dao.clear()
 }
