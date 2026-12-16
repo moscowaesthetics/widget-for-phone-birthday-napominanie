@@ -1,4 +1,4 @@
-package com.example.nextevent
+﻿package com.example.nextevent
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -25,32 +25,33 @@ private val WIDGET_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd
 private val NOTIFY_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private const val WORK_NAME = "daily_event_check"
 private const val CHANNEL_ID = "events"
+private const val BALLOON = "\uD83C\uDF88"
 
-private data class WidgetRow(val date: String, val name: String)
-private data class WidgetData(val first: WidgetRow, val second: WidgetRow)
+private data class WidgetData(val line1: String, val line2: String)
+
+private fun lineFor(event: Event?, today: LocalDate): String {
+    if (event == null) return ""
+    val date = LocalDate.ofEpochDay(event.dateEpochDay)
+    val dateText = date.format(WIDGET_DATE_FMT)
+    val prefix = if (date == today) "$BALLOON " else ""
+    return "$prefix$dateText ${event.name}"
+}
 
 private suspend fun nearestWidgetData(context: Context): WidgetData {
-    val events = EventRepository(AppDb.get(context).eventDao()).nearestTwo(LocalDate.now())
+    val today = LocalDate.now()
+    val events = EventRepository(AppDb.get(context).eventDao()).nearestTwo(today)
     if (events.isEmpty()) {
-        return WidgetData(WidgetRow("--", "Нет событий"), WidgetRow("", ""))
+        return WidgetData("Нет событий", "")
     }
-
-    val rows = events.map { event ->
-        WidgetRow(
-            date = LocalDate.ofEpochDay(event.dateEpochDay).format(WIDGET_DATE_FMT),
-            name = event.name
-        )
-    }.toMutableList()
-
-    while (rows.size < 2) rows += WidgetRow("", "")
-    return WidgetData(rows[0], rows[1])
+    return WidgetData(
+        line1 = lineFor(events.getOrNull(0), today),
+        line2 = lineFor(events.getOrNull(1), today)
+    )
 }
 
 private fun applyWidgetData(views: RemoteViews, data: WidgetData) {
-    views.setTextViewText(R.id.widgetDate1, data.first.date)
-    views.setTextViewText(R.id.widgetName1, data.first.name)
-    views.setTextViewText(R.id.widgetDate2, data.second.date)
-    views.setTextViewText(R.id.widgetName2, data.second.name)
+    views.setTextViewText(R.id.widgetLine1, data.line1)
+    views.setTextViewText(R.id.widgetLine2, data.line2)
 }
 
 suspend fun updateWidgetNow(context: Context) {
@@ -101,10 +102,8 @@ class DailyWorker(
         val today = LocalDate.now()
         val event = repo.nearest(today)
 
-        // Обновляем виджет раз в сутки
         updateWidgetNow(applicationContext)
 
-        // Уведомление, если ближайшее событие сегодня или завтра
         if (event != null) {
             val date = LocalDate.ofEpochDay(event.dateEpochDay)
             if (date == today || date == today.plusDays(1)) {
