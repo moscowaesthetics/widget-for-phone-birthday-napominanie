@@ -79,7 +79,7 @@ fun AddEventScreen(vm: MainViewModel) {
         onAddSingle = {
             vm.addEvent(name, date) { msg ->
                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                if (msg == "Сохранено") {
+                if (msg.startsWith("Сохранено")) {
                     name = ""
                     date = ""
                 }
@@ -132,7 +132,7 @@ private fun AddEventContent(
         OutlinedTextField(
             value = date,
             onValueChange = onDateChange,
-            label = { Text("Дата (ГГГГ-ММ-ДД)") },
+            label = { Text("Дата (ДД.ММ или ГГГГ-ММ-ДД)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -148,9 +148,9 @@ private fun AddEventContent(
         OutlinedTextField(
             value = bulk,
             onValueChange = onBulkChange,
-            label = { Text("Название|ММ-ДД или ГГГГ-ММ-ДД") },
+            label = { Text("Название ДД.ММ") },
             placeholder = {
-                Text("День рождения|03-12\nНовый год|01-01\nЮбилей|2030-05-20")
+                Text("День рождения 12.03\nНовый год 01.01\nЮбилей 2030-08-15")
             },
             minLines = 4,
             maxLines = 6,
@@ -158,7 +158,7 @@ private fun AddEventContent(
         )
 
         Text(
-            text = "ММ-ДД повторяется на текущий год и ещё 5 лет вперёд. Разрешены разделители | или ;.",
+            text = "ДД.ММ повторяется на текущий год и ещё 5 лет вперёд. Можно также «Название|ДД.ММ».",
             style = MaterialTheme.typography.bodySmall
         )
 
@@ -213,7 +213,7 @@ private fun AddEventContentPreview() {
             onNameChange = {},
             date = "",
             onDateChange = {},
-            bulk = "День рождения|03-12\nНовый год|01-01",
+            bulk = "День рождения 12.03\nНовый год 01.01",
             onBulkChange = {},
             events = listOf(
                 Event(1, "Новый год", LocalDate.of(2027, 1, 1).toEpochDay()),

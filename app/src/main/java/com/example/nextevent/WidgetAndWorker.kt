@@ -21,26 +21,36 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
-private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val WIDGET_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
+private val NOTIFY_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private const val WORK_NAME = "daily_event_check"
 private const val CHANNEL_ID = "events"
 
-private suspend fun nearestLine(context: Context): String {
+private data class WidgetData(val date: String, val name: String)
+
+private suspend fun nearestWidgetData(context: Context): WidgetData {
     val event = EventRepository(AppDb.get(context).eventDao()).nearest(LocalDate.now())
     return if (event == null) {
-        "Нет предстоящих событий"
+        WidgetData("--", "Нет событий")
     } else {
-        val date = LocalDate.ofEpochDay(event.dateEpochDay).format(DATE_FMT)
-        "$date — ${event.name}"
+        WidgetData(
+            date = LocalDate.ofEpochDay(event.dateEpochDay).format(WIDGET_DATE_FMT),
+            name = event.name
+        )
     }
 }
 
+private fun applyWidgetData(views: RemoteViews, data: WidgetData) {
+    views.setTextViewText(R.id.widgetDate, data.date)
+    views.setTextViewText(R.id.widgetName, data.name)
+}
+
 suspend fun updateWidgetNow(context: Context) {
-    val text = nearestLine(context)
+    val data = nearestWidgetData(context)
     val mgr = AppWidgetManager.getInstance(context)
     val ids = mgr.getAppWidgetIds(ComponentName(context, NextEventWidget::class.java))
     val views = RemoteViews(context.packageName, R.layout.next_event_widget)
-    views.setTextViewText(R.id.widgetText, text)
+    applyWidgetData(views, data)
     ids.forEach { mgr.updateAppWidget(it, views) }
 }
 
@@ -58,9 +68,9 @@ class NextEventWidget : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val text = nearestLine(context)
+                val data = nearestWidgetData(context)
                 val views = RemoteViews(context.packageName, R.layout.next_event_widget)
-                views.setTextViewText(R.id.widgetText, text)
+                applyWidgetData(views, data)
                 appWidgetIds.forEach { appWidgetManager.updateAppWidget(it, views) }
             } finally {
                 pending.finish()
@@ -93,7 +103,7 @@ class DailyWorker(
                 showNotification(
                     context = applicationContext,
                     title = "Скоро событие",
-                    text = "${date.format(DATE_FMT)} — ${event.name}"
+                    text = "${date.format(NOTIFY_DATE_FMT)} — ${event.name}"
                 )
             }
         }
